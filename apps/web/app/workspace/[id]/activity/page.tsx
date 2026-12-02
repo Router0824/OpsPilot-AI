@@ -9,7 +9,7 @@ import { api } from "@/lib/api";
 import type { AgentRun } from "@/lib/types";
 
 type ActivityData = { summary: { total_runs: number; completed_runs: number; pending_reviews: number; approval_rate: number | null }; workflows: string[]; runs: AgentRun[] };
-const ZH_LABELS: Record<string, string> = { completed: "已完成", pending_review: "待审核", rejected: "已拒绝", approved: "已批准", helpful: "有帮助", not_helpful: "没有帮助", meeting_analysis: "会议分析", risk_detection: "风险检测", weekly_report: "每周报告", task_planning: "任务规划", workspace_chat: "工作区问答", copilot: "运营助理", text: "文字", workspace: "工作区", meeting: "会议", document: "文档" };
+const ZH_LABELS: Record<string, string> = { completed: "已完成", pending_review: "待审核", rejected: "已拒绝", approved: "已批准", helpful: "有帮助", not_helpful: "没有帮助", meeting_intelligence: "会议智能", meeting_analysis: "会议分析", risk_detection: "风险检测", weekly_report: "每周报告", task_planning: "任务规划", knowledge_qa: "知识问答", workspace_chat: "工作区问答", operations_copilot: "运营助理", copilot: "运营助理", text: "文字", workspace: "工作区", workspace_state: "工作区状态", question: "问题", meeting: "会议", meeting_notes: "会议纪要", document: "文档" };
 function englishLabel(value: string) { return value.replaceAll("_", " ").replace(/\b\w/g, character => character.toUpperCase()); }
 function formattedOutput(output: string) { try { return JSON.stringify(JSON.parse(output), null, 2); } catch { return output; } }
 function activityPath(id: string, workflow: string, status: string) { const query = new URLSearchParams(); if (workflow) query.set("workflow", workflow); if (status) query.set("status", status); return `/api/workspaces/${id}/activity?${query.toString()}`; }

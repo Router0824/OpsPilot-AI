@@ -1,21 +1,28 @@
-# OpsPilot AI
+# <img src="apps/web/public/brand/opspilot-mark.png" alt="" width="40" height="40" align="center"> OpsPilot AI
 
 **An open-source operations workspace that turns meetings, documents, and project activity into decisions, tasks, risks, and durable organizational memory.**
 
 [简体中文](README.md) · English
 
+[![Release v0.2.0](https://img.shields.io/badge/release-v0.2.0-146449)](https://github.com/Router0824/OpsPilot-AI/releases/tag/v0.2.0)
 [![CI](https://github.com/Router0824/OpsPilot-AI/actions/workflows/ci.yml/badge.svg)](https://github.com/Router0824/OpsPilot-AI/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2f6f5e.svg)](LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python-009688)](https://fastapi.tiangolo.com/)
 
-OpsPilot AI is a portfolio-ready, full-stack product for practical AI operations. It brings knowledge retrieval, meeting follow-up, task coordination, decision history, risk detection, workflow review, and operational analytics into one inspectable workspace.
+OpsPilot AI helps project teams turn meeting decisions into work they can track. Index project documents, review action items and owners, then follow through with a task board, risk register, and weekly reports.
 
 The repository runs end to end in deterministic Demo Mode without an API key. Live mode supports OpenAI, Azure OpenAI, and DeepSeek through a shared structured-output boundary.
 
-![OpsPilot AI workspace overview](docs/images/workspace-overview.png)
+![OpsPilot AI homepage with demo access and an example meeting follow-up workflow](docs/images/homepage.jpg)
 
-<p align="center"><sub>Workspace health, active work, decisions, risks, and automation outcomes in one operational view.</sub></p>
+## What’s new in v0.2.0
+
+- **Refreshed interface** with a new pine-green mark, a redesigned homepage and workspace navigation, and updated meeting and knowledge screens for desktop and mobile.
+- **Project overview** brings overdue, blocked, and unassigned work together. Open a filtered view or edit a task directly.
+- **Task board** adds a list view, milestone filtering and sorting, and batch editing for up to 100 tasks at a time.
+- **Meeting review** includes a Chinese sample and editable decisions, action titles, owners, and deadlines. The audit records the approved output.
+- **Operations follow-up** recognizes Chinese overdue and weekly-change queries. Demo reports use the current workspace’s tasks, decisions, and risks.
 
 ## Why OpsPilot
 
@@ -29,45 +36,43 @@ Information → Knowledge → Decision → Action → Workflow → Memory
 
 ## Product preview
 
-The screenshots below come from the bundled synthetic workspace. The complete interface can switch between English and Simplified Chinese; the preview uses the Simplified Chinese locale.
+These screenshots show v0.2.0 running with synthetic data in the Simplified Chinese locale. Select a thumbnail to view the full image.
+
+![Project overview with task metrics, items needing attention, and shortcuts](docs/images/workspace-overview.jpg)
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/images/task-board.png" alt="OpsPilot task board" />
-      <br /><strong>Task Board</strong> — drag work across four stages, edit complete task context, and focus on blocked, overdue, or unassigned items.
+      <a href="docs/images/task-board.jpg"><img src="docs/images/task-board.jpg" alt="Four-column board with task filters and view controls" /></a>
+      <br /><strong>Task board</strong> with drag and drop and milestone filters.
     </td>
     <td width="50%">
-      <img src="docs/images/meeting-intelligence.png" alt="OpsPilot meeting intelligence" />
-      <br /><strong>Meeting Intelligence</strong> — analyze raw notes and review structured decisions, actions, risks, and questions before saving.
+      <a href="docs/images/task-list.jpg"><img src="docs/images/task-list.jpg" alt="Task list in batch edit mode with two selected tasks" /></a>
+      <br /><strong>Task list</strong> with inline status changes and batch editing.
     </td>
   </tr>
   <tr>
     <td width="50%">
-      <img src="docs/images/knowledge-center.png" alt="OpsPilot knowledge center" />
-      <br /><strong>Knowledge Center</strong> — upload, parse, chunk, and index project sources for inspectable hybrid retrieval.
+      <a href="docs/images/meeting-intelligence.jpg"><img src="docs/images/meeting-intelligence.jpg" alt="Meeting notes alongside proposed decisions, action items, and risks" /></a>
+      <br /><strong>Meeting review</strong> for checking decisions, action items, and risks before saving.
     </td>
     <td width="50%">
-      <img src="docs/images/workflow-automation.png" alt="OpsPilot workflow automation" />
-      <br /><strong>Workflow Automation</strong> — run repeatable meeting, document, reporting, and risk workflows with approval gates.
+      <a href="docs/images/knowledge-center.jpg"><img src="docs/images/knowledge-center.jpg" alt="Indexed documents, upload controls, and a link to questions with citations" /></a>
+      <br /><strong>Knowledge hub</strong> for project documents and answers with citations.
     </td>
   </tr>
 </table>
-
-![OpsPilot operations analytics](docs/images/operations-analytics.png)
-
-<p align="center"><sub>Observed workflow throughput, approval state, latency, and clearly labelled time-saving estimates.</sub></p>
 
 ## Product capabilities
 
 - **Meeting Intelligence** — turns meeting notes into a reviewable summary, decisions, action items, owners, deadlines, risks, and open questions.
 - **Knowledge Center** — parses PDF, TXT, and Markdown files and exposes traceable retrieval results.
 - **Operations Copilot** — answers questions about project status, blockers, overdue work, and recent changes from current workspace state.
-- **Interactive Task Board** — supports drag and drop, complete task editing, quick creation, owner and priority filters, overdue signals, and attention views.
+- **Interactive Task Board** — switch between board and list views, drag tasks between stages, filter by milestone, and sort by deadline or priority. Batch edit status, owner, priority, or deadline for selected tasks.
 - **Decision Memory** — preserves decisions, rationale, confidence, and source context for future work.
 - **Risk Tracking** — detects blocked work, missing ownership, deadlines, unresolved dependencies, and conflicting decisions.
 - **Workflow Automation** — packages recurring operations such as meeting follow-up, document indexing, weekly reporting, and risk detection.
-- **Human review** — keeps proposed writes pending until a person approves or rejects them.
+- **Human review** — keeps meeting results and proposed risks pending until a person approves or rejects them.
 - **Activity audit and analytics** — records workflow status, approval, feedback, latency, context size, tool calls, and token usage when available.
 - **Bilingual interface** — provides persistent English and Simplified Chinese UI across the complete product.
 
@@ -77,12 +82,12 @@ The screenshots below come from the bundled synthetic workspace. The complete in
 2. **Structure** — document and meeting services normalize input into typed Pydantic models rather than unvalidated free-form text.
 3. **Retrieve** — the Context Engine selects relevant documents, decisions, memory, tasks, risks, and meetings within a bounded context budget.
 4. **Reason** — the selected provider returns workflow-specific structured output; Demo Mode returns deterministic fixtures through the same service boundary.
-5. **Review** — write-oriented proposals remain pending so a person can edit, approve, or reject them.
+5. **Review** — meeting results and risk proposals wait for the user to approve or reject them.
 6. **Commit and observe** — approved records enter workspace state while the run, tools, latency, retrieval trace, feedback, and approval state remain auditable.
 
 | Surface | Typical input | Produced state | Human control |
 |---|---|---|---|
-| Meeting Intelligence | Raw meeting notes | Summary, decisions, tasks, risks, questions | Edit and approve selected records |
+| Meeting Intelligence | Raw meeting notes | Summary, decisions, tasks, risks, questions | Edit decisions and actions, then approve or reject |
 | Knowledge Center | PDF, TXT, Markdown | Parsed documents and retrievable chunks | Choose uploaded sources |
 | Operations Copilot | Status or planning question | Grounded operational answer | Helpful / not-helpful feedback |
 | Plan Generation | Workspace goal | Milestones, dependencies, owners, expected outputs | Review generated tasks on the board |
@@ -94,7 +99,7 @@ The screenshots below come from the bundled synthetic workspace. The complete in
 The bundled `AI Knowledge Assistant Launch` workspace demonstrates the product with synthetic data:
 
 1. Review workspace health, active risks, decisions, and milestones.
-2. Analyze the seeded kickoff meeting and review the proposed records.
+2. Open Meeting Intelligence, select **Use sample**, then **Analyze meeting**.
 3. Edit and approve decisions, tasks, and risks before they enter workspace memory.
 4. Use the Task Board to inspect blocked, overdue, or unassigned work.
 5. Ask Operations Copilot for a weekly status or the next priorities.
@@ -157,7 +162,7 @@ FastAPI exposes interactive documentation at `/docs`. The main endpoint groups a
 | `/api/workspaces` | Workspace creation, dashboard state, and complete workspace retrieval |
 | `/api/workspaces/{id}/documents` | Document ingestion, parsing, chunking, and indexing |
 | `/api/workspaces/{id}/meetings/*` | Meeting analysis and reviewed record persistence |
-| `/api/workspaces/{id}/tasks` and `/api/tasks/{id}` | Task creation, partial editing, and status movement |
+| `/api/workspaces/{id}/tasks`, `/api/workspaces/{id}/tasks/bulk`, and `/api/tasks/{id}` | Task creation, batch updates, partial edits, and status changes |
 | `/api/workspaces/{id}/copilot` | Workspace-aware operational questions |
 | `/api/workspaces/{id}/automations/*` | Weekly reporting and approval-based risk detection |
 | `/api/workspaces/{id}/activity` | Workflow run history, filters, review, and feedback |
@@ -239,7 +244,7 @@ Credentials are read only from server-side environment variables. They are never
 make test
 ```
 
-The command runs backend tests, frontend linting, type checking, and the production Next.js build. CI also validates database migrations and Docker Compose configuration.
+The command runs backend tests, frontend linting, type checking, and the production Next.js build. The backend workflow test covers retrieval, meeting approvals and rejections, batch updates, risk review, weekly reports, and feedback. CI also validates migrations and Docker Compose configuration.
 
 ## Deployment
 
@@ -270,7 +275,7 @@ docker compose -f docker-compose.yml -f docker-compose.postgres.yml up --build
 
 - `.env`, local databases, uploads, caches, and build artifacts are excluded from version control.
 - The repository contains synthetic demo content only.
-- Write-oriented workflows require explicit human approval.
+- Meeting outcomes and risk proposals are written to the workspace after review.
 - Uploaded content stays on the configured backend and is not embedded in the frontend bundle.
 - Demo Mode makes no external API call.
 

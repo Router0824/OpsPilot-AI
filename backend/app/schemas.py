@@ -1,3 +1,4 @@
+from datetime import date
 from typing import List, Literal, Optional
 
 from pydantic import BaseModel, Field, model_validator
@@ -46,6 +47,30 @@ class TaskUpdate(BaseModel):
         if not self.model_fields_set:
             raise ValueError("At least one task field must be provided")
         return self
+
+
+class TaskBulkChanges(BaseModel, extra="forbid"):
+    status: Optional[Literal["todo", "in_progress", "blocked", "done"]] = None
+    owner: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    priority: Optional[Literal["low", "medium", "high", "critical"]] = None
+    deadline: Optional[date] = None
+
+    @model_validator(mode="after")
+    def validate_changes(self) -> "TaskBulkChanges":
+        if not self.model_fields_set:
+            raise ValueError("At least one task field must be provided")
+        if any(getattr(self, field) is None for field in self.model_fields_set - {"deadline"}):
+            raise ValueError("Only the deadline can be cleared")
+        if self.owner is not None:
+            self.owner = self.owner.strip()
+            if not self.owner:
+                raise ValueError("Owner cannot be blank")
+        return self
+
+
+class TaskBulkUpdate(BaseModel):
+    task_ids: List[str] = Field(min_length=1, max_length=100)
+    changes: TaskBulkChanges
 
 
 class RiskItem(BaseModel):

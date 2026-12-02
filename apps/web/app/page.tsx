@@ -1,66 +1,83 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Brain, Check, FileStack, Github, Presentation, Workflow } from "lucide-react";
+import { CheckCircle2, ClipboardList, FileText, Gavel, Github, Presentation } from "lucide-react";
 import { LocaleToggle, useApp } from "@/components/AppProvider";
 import { Logo } from "@/components/Logo";
 import { demoWorkspaceId } from "@/lib/api";
 
+const repository = "https://github.com/Router0824/OpsPilot-AI";
+const demo = `/workspace/${demoWorkspaceId}`;
+
 export default function Landing() {
-  const { locale, text } = useApp();
-  const capabilities = locale === "zh" ? [
-    [Presentation, "会议智能", "提取决策、负责人、期限、风险与后续行动，并交由人工确认。"],
-    [FileStack, "知识管理", "把零散文档转换为可搜索、可追溯来源的组织知识。"],
-    [Workflow, "工作流自动化", "串联会后跟进、任务管理、周报生成与风险检测。"],
-    [Brain, "组织记忆", "保存正式决策与项目历史，供未来每个工作流使用。"],
-  ] as const : [
-    [Presentation, "Meeting Intelligence", "Extract decisions, owners, deadlines, risks, and next actions for human review."],
-    [FileStack, "Knowledge Management", "Turn fragmented documents into cited, searchable organizational knowledge."],
-    [Workflow, "Workflow Automation", "Connect meeting follow-up, task tracking, reporting, and risk detection."],
-    [Brain, "Organizational Memory", "Keep formal decisions and project history available to every future workflow."],
+  const { text } = useApp();
+  const capabilities = [
+    [Presentation, text("Meeting intelligence", "会议智能"), text("Review decisions and action items together before saving them.", "在写入工作区前，一起核对会议决策和行动项。")],
+    [FileText, text("Knowledge with sources", "带引用的知识问答"), text("Ask questions about indexed documents and check the source for each result.", "查询已索引的项目资料，并查看答案引用的原文。")],
+    [ClipboardList, text("Task execution", "任务执行"), text("Track owners and deadlines in a board or list, and update multiple tasks together.", "用看板和列表跟进负责人和截止日期，也能批量更新。")],
+    [Gavel, text("Decisions and risks", "决策与风险"), text("Keep the reasoning behind decisions and review risks before they enter the tracker.", "保留决策依据，审核风险后再登记和跟进。")],
   ] as const;
+  const preview = [
+    [Presentation, text("Capture the discussion", "整理会议纪要"), text("Extract decisions and follow-up items.", "提取决定与后续事项。"), `${demo}/meetings`],
+    [CheckCircle2, text("Review key decisions", "查看关键决策"), text("See what the team agreed to and why.", "查看团队达成的决定和依据。"), `${demo}/decisions`],
+    [ClipboardList, text("Follow through on tasks", "跟进任务进展"), text("See who owns the next step and what is due.", "查看谁负责下一步，以及何时交付。"), `${demo}/tasks`],
+  ] as const;
+
   return (
     <>
-      <nav className="top-nav">
-        <Logo />
-        <div className="nav-links">
-          <a href="#capabilities">{text("Capabilities", "核心能力")}</a><a href="https://github.com" target="_blank">GitHub</a><LocaleToggle />
-          <Link className="button small primary" href={`/workspace/${demoWorkspaceId}`}>{text("Open workspace", "打开工作区")} <ArrowRight size={13} /></Link>
-        </div>
-      </nav>
-      <section className="hero">
-        <div>
-          <div className="eyebrow">{text("AI-native operations workspace for smarter teams", "为高效团队打造的 AI 原生运营工作区")}</div>
-          <h1 className="display">{text("Conversation into ", "让对话转化为")}<span>{text("action.", "行动。")}</span></h1>
-          <p className="hero-copy">{text("Turn meetings, documents, and project context into structured knowledge, decisions, tasks, risks, and automated workflows.", "将会议、文档与项目上下文转化为结构化知识、决策、任务、风险与自动化工作流。")}</p>
-          <div className="hero-actions">
-            <Link className="button primary" href={`/workspace/${demoWorkspaceId}`}>{text("Try the live demo", "体验在线演示")} <ArrowRight size={15} /></Link>
-            <a className="button" href="https://github.com" target="_blank"><Github size={15} />{text("View on GitHub", "查看 GitHub")}</a>
+      <header className="landing-header">
+        <nav className="top-nav" aria-label={text("Main navigation", "主导航")}>
+          <Link href="/" aria-label="OpsPilot AI"><Logo /></Link>
+          <div className="nav-links">
+            <a className="landing-nav-link" href="#capabilities">{text("Features", "核心功能")}</a>
+            <a className="landing-nav-link" href={repository}>{text("GitHub", "GitHub")}</a>
+            <LocaleToggle />
+            <Link className="button small primary" href="/workspaces">{text("Workspaces", "工作区")}</Link>
           </div>
-          <div className="hero-note"><Check size={13} />{text("No API key required · synthetic demo data included", "无需 API Key · 内置合成演示数据")}</div>
-        </div>
-        <div className="hero-visual">
-          <div className="visual-window">
-            <div className="visual-bar"><span className="visual-dot"/><span className="visual-dot"/><span className="visual-dot"/></div>
-            <div className="visual-body">
-              <div className="visual-label">{text("Agent run · 04", "AI 运行 · 04")}</div>
-              <div className="visual-query">{text("Launch meeting → follow-up", "项目启动会 → 后续跟进")}</div>
-              <div className="flow">
-                <div className="flow-item"><strong>{text("Meeting captured", "会议已记录")}</strong><span>{text("12 min", "12 分钟")}</span></div>
-                <div className="flow-item"><strong>{text("Decision recorded", "已记录决策")}</strong><span>Azure OpenAI</span></div>
-                <div className="flow-item"><strong>{text("Tasks assigned", "已分配任务")}</strong><span>{text("2 owners", "2 位负责人")}</span></div>
-                <div className="flow-item active"><strong>{text("Human review", "人工确认")}</strong><span className="pulse" /></div>
-                <div className="flow-item"><strong>{text("Risk detected", "已检测风险")}</strong><span>{text("Permissions", "权限")}</span></div>
+        </nav>
+      </header>
+      <main>
+        <div className="landing-hero">
+          <section className="hero">
+            <div className="hero-main">
+              <p className="eyebrow">{text("Team operations workspace", "团队运营工作区")}</p>
+              <h1 className="display">{text("Turn team decisions into", "把团队的决定变成")} <span>{text("shared action.", "下一步行动。")}</span></h1>
+              <p className="hero-copy">{text("Review meeting outcomes, assign follow-up work, and track decisions and risks in one workspace.", "在一个工作区审核会议结果、分配任务，跟进决策和风险。")}</p>
+              <div className="hero-actions">
+                <Link className="button primary" href={demo}>{text("Explore the demo", "体验演示")}</Link>
+                <Link className="button" href="/workspaces">{text("Open workspaces", "打开工作区")}</Link>
               </div>
+              <p className="hero-note">{text("Sample data included. No API key needed for the demo.", "演示包含示例数据，无需 API Key。")}</p>
             </div>
-          </div>
+            <section className="landing-preview" aria-labelledby="landing-preview-title">
+              <div className="landing-preview-title">
+                <span>{text("Example workflow", "流程示例")}</span>
+                <h2 id="landing-preview-title">{text("After the kickoff meeting", "项目启动会之后")}</h2>
+              </div>
+              <ul>
+                {preview.map(([Icon, label, detail, href]) => <li key={href}>
+                  <Link href={href} className="landing-preview-step">
+                    <span className="landing-preview-icon"><Icon size={19} aria-hidden="true" /></span>
+                    <span><strong>{label}</strong><small>{detail}</small></span>
+                  </Link>
+                </li>)}
+              </ul>
+            </section>
+          </section>
         </div>
-      </section>
-      <section className="capabilities" id="capabilities">
-        <div className="section-heading"><div className="eyebrow">{text("From conversation to action", "从对话走向行动")}</div><h2 className="display">{text("Meeting → Decision → Task → Workflow → Memory.", "会议 → 决策 → 任务 → 工作流 → 记忆。")}</h2><p>{text("OpsPilot connects the operational work that teams normally copy, summarize, assign, and chase by hand.", "OpsPilot 串联团队原本需要手动复制、摘要、分配与跟进的运营工作。")}</p></div>
-        <div className="cap-grid">{capabilities.map(([Icon, name, copy]) => <div className="cap-card" key={name}><div className="cap-icon"><Icon size={18}/></div><h3>{name}</h3><p>{copy}</p></div>)}</div>
-      </section>
-      <footer className="footer"><Logo /><span>{text("Open source · Synthetic demo content · Built for responsible AI operations", "开源 · 合成演示内容 · 为负责任的 AI 运营而打造")}</span></footer>
+        <section className="capabilities" id="capabilities" aria-labelledby="capability-title">
+          <div className="section-heading">
+            <h2 className="display" id="capability-title">{text("The tools behind each follow-up", "跟进项目所需的工具")}</h2>
+          </div>
+          <div className="cap-grid">{capabilities.map(([Icon, name, copy]) => <article className="cap-card" key={name}>
+            <div className="cap-icon"><Icon size={20} aria-hidden="true" /></div><h3>{name}</h3><p>{copy}</p>
+          </article>)}</div>
+        </section>
+      </main>
+      <footer className="footer">
+        <Link href="/" aria-label="OpsPilot AI"><Logo /></Link>
+        <a href={repository}><Github size={16} aria-hidden="true" />{text("Source code on GitHub", "在 GitHub 查看源码")}</a>
+      </footer>
     </>
   );
 }

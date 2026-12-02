@@ -7,8 +7,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-display" });
 
 export const metadata: Metadata = {
-  title: "OpsPilot AI — Organizational intelligence",
-  description: "AI-native workspace for knowledge, workflows, and organizational intelligence.",
+  title: "OpsPilot AI — Team operations workspace",
+  description: "Review meeting outcomes, assign tasks, and track decisions and risks in one workspace.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -20,7 +20,7 @@ settings = get_settings()
 app = FastAPI(
     title="OpsPilot AI API",
     description="Knowledge → Context → Decisions → Actions → Memory",
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 app.add_middleware(

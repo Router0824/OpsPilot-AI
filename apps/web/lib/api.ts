@@ -7,8 +7,12 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   });
   if (!response.ok) {
-    const payload = await response.json().catch(() => ({ detail: response.statusText }));
-    throw new Error(payload.detail || "Request failed");
+    const payload: { detail?: unknown } = await response.json().catch(() => ({}));
+    const detail = payload?.detail;
+    const firstIssue = Array.isArray(detail) ? detail[0]?.msg : undefined;
+    throw new Error(typeof detail === "string" && detail ? detail
+      : typeof firstIssue === "string" ? firstIssue
+      : response.statusText || "Request failed");
   }
   return response.json();
 }

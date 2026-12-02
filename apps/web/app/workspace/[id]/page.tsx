@@ -2,42 +2,122 @@
 
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Bot, FileText, ShieldAlert, Timer } from "lucide-react";
+import { CalendarDays, ClipboardList, Clock3, FileText, Presentation, ShieldAlert, Workflow } from "lucide-react";
 import { WorkspaceShell } from "@/components/WorkspaceShell";
 import { PageTitle } from "@/components/PageTitle";
 import { useApp } from "@/components/AppProvider";
 import { api } from "@/lib/api";
+import { formatTaskDate, matchesTaskFocus, sortAttentionTasks, taskSignals } from "@/lib/task-focus";
 import type { Dashboard } from "@/lib/types";
 
 export default function DashboardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const { text } = useApp();
+  const { locale, text } = useApp();
   const [data, setData] = useState<Dashboard | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => { api<Dashboard>(`/api/workspaces/${id}/dashboard`).then(setData).catch(error => setError(error.message)); }, [id]);
-  return <WorkspaceShell id={id} title="Overview"><div className="page">
-    <PageTitle eyebrow={text("Operations dashboard", "运营仪表板")} title={data?.workspace.name || text("Loading workspace", "加载工作区")} description={data?.workspace.goal || text("Retrieving project state…", "正在取得项目状态…")} action={<Link className="button primary" href={`/workspace/${id}/copilot`}>{text("Open Copilot", "打开运营助理")} <ArrowRight size={14}/></Link>}/>
-    {error && <div className="error">{error}</div>}
-    {!data ? <div className="loading">{text("Assembling workspace context…", "正在组合工作区上下文…")}</div> : <>
-      <div className="side-label" style={{paddingLeft:0}}>{text("Workspace health", "工作区健康状态")}</div>
-      <div className="stats-grid">
-        {[['Active tasks','进行中任务','active_tasks'],['Completed','已完成','completed_tasks'],['Blocked','受阻','blocked_tasks'],['Open risks','未解风险','open_risks'],['Documents','文档','documents'],['Decisions','决策','decisions']].map(([label,zh,key]) => <div className="stat-card" key={key}><div className="stat-label">{text(label,zh)}</div><div className="stat-value">{data.counts[key] || 0}</div></div>)}
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api<Dashboard>(`/api/workspaces/${id}/dashboard`, { signal: controller.signal })
+      .then(result => { if (!controller.signal.aborted) setData(result); })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [id, attempt]);
+
+  const workspace = `/workspace/${id}`;
+  const board = `${workspace}/tasks`;
+  const now = new Date();
+  const tasks = data?.tasks ?? [];
+  const attention = sortAttentionTasks(tasks, now);
+  const summary = [
+    { label: text("Open tasks", "未完成任务"), count: tasks.filter(task => matchesTaskFocus(task, "open", now)).length, href: `${board}?focus=open`, icon: ClipboardList, tone: "normal" },
+    { label: text("Overdue", "已逾期"), count: tasks.filter(task => matchesTaskFocus(task, "overdue", now)).length, href: `${board}?focus=overdue`, icon: Clock3, tone: "urgent" },
+    { label: text("Due in 7 days", "近 7 天到期"), count: tasks.filter(task => matchesTaskFocus(task, "due-soon", now)).length, href: `${board}?focus=due-soon`, icon: CalendarDays, tone: "upcoming" },
+    { label: text("Open risks", "未解决风险"), count: data?.counts.open_risks ?? 0, href: `${workspace}/risks`, icon: ShieldAlert, tone: "upcoming" },
+  ];
+  const actions = [
+    { label: text("Process meeting notes", "整理会议纪要"), detail: text("Extract decisions and follow-up tasks", "提取会议决策和后续任务"), href: `${workspace}/meetings`, icon: Presentation },
+    { label: text("Prepare a weekly report", "整理项目周报"), detail: text("Summarize progress, blockers, and next steps", "汇总进展、阻塞与下一步"), href: `${workspace}/automation#weekly-report`, icon: Workflow },
+    { label: text("Open the knowledge hub", "查看项目资料"), detail: text("Find or upload project documents", "查看或上传项目文档"), href: `${workspace}/knowledge`, icon: FileText },
+  ];
+
+  return (
+    <WorkspaceShell id={id} title="Overview">
+      <div className="page overview-page">
+        <PageTitle
+          eyebrow={text("Workspace overview", "工作区总览")}
+          title={data?.workspace.name ?? text("Project overview", "项目总览")}
+          description={data?.workspace.goal ?? ""}
+          action={data && <Link className="button primary" href={board}><ClipboardList size={16} />{text("Open task board", "打开任务看板")}</Link>}
+        />
+
+        {failed ? (
+          <div className="overview-message" role="alert">
+            <p>{text("The workspace could not be loaded.", "加载工作区失败。")}</p>
+            <button className="button" onClick={() => { setFailed(false); setAttempt(value => value + 1); }}>{text("Retry", "重试")}</button>
+          </div>
+        ) : !data ? (
+          <p className="overview-message" role="status">{text("Loading project overview…", "正在加载项目总览…")}</p>
+        ) : <>
+          <div className="overview-summary">
+            {summary.map(({ label, count, href, icon: Icon, tone }) => (
+              <Link className={`overview-stat ${count > 0 ? tone : ""}`} key={label} href={href}>
+                <span><Icon size={17} aria-hidden="true" />{label}</span>
+                <strong>{count}</strong>
+              </Link>
+            ))}
+          </div>
+
+          <div className="overview-grid">
+            <section className="card overview-panel" aria-labelledby="attention-heading">
+              <div className="overview-panel-head">
+                <div><h2 id="attention-heading">{text("Needs attention", "需要关注")}</h2><p>{text("Overdue work, blockers, and tasks without an owner", "集中处理逾期、受阻和缺少负责人的任务")}</p></div>
+                <Link href={`${board}?focus=attention`}>{text("View all", "查看全部")} ({attention.length})</Link>
+              </div>
+              {attention.length > 0 ? <ul className="overview-list">
+                {attention.slice(0, 6).map(task => {
+                  const { overdue, blocked, unassigned } = taskSignals(task, now);
+                  return <li key={task.id}>
+                    <Link className="overview-task" href={`${board}?task=${encodeURIComponent(task.id)}`}>
+                      <div className="overview-task-title"><strong>{task.title}</strong>
+                        <span>{unassigned ? text("Unassigned", "未分配") : task.owner}{task.deadline && ` · ${formatTaskDate(task.deadline, locale)}`}</span>
+                      </div>
+                      <div className="overview-tags">
+                        {overdue && <span className="pill red">{text("Overdue", "已逾期")}</span>}
+                        {blocked && <span className="pill red">{text("Blocked", "受阻")}</span>}
+                        {unassigned && <span className="pill amber">{text("Needs an owner", "缺少负责人")}</span>}
+                      </div>
+                    </Link>
+                  </li>;
+                })}
+              </ul> : <p className="overview-message">{text("No tasks need attention right now.", "当前没有需要关注的任务。")}</p>}
+            </section>
+
+            <section className="card overview-panel" aria-labelledby="shortcuts-heading">
+              <div className="overview-panel-head"><h2 id="shortcuts-heading">{text("Common actions", "常用操作")}</h2></div>
+              <ul className="overview-list">
+                {actions.map(({ label, detail, href, icon: Icon }) => (
+                  <li key={href}><Link className="overview-action" href={href}>
+                    <span className="overview-action-icon"><Icon size={17} aria-hidden="true" /></span>
+                    <span><strong>{label}</strong><small>{detail}</small></span>
+                  </Link></li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="card overview-panel overview-decisions" aria-labelledby="decisions-heading">
+              <div className="overview-panel-head">
+                <h2 id="decisions-heading">{text("Recent decisions", "近期决策")}</h2>
+                <Link href={`${workspace}/decisions`}>{text("Decision log", "查看决策记录")}</Link>
+              </div>
+              {data.decisions.length > 0 ? <ul className="overview-list">
+                {data.decisions.slice(0, 3).map(item => <li className="overview-decision" key={item.id}><strong>{item.content}</strong>{(item.reason || item.source) && <p>{item.reason || item.source}</p>}</li>)}
+              </ul> : <p className="overview-message">{text("No decisions have been recorded yet.", "还没有记录决策。")}</p>}
+            </section>
+          </div>
+        </>}
       </div>
-      <div className="side-label" style={{paddingLeft:0}}>{text("AI automation impact", "AI 自动化成效")}</div>
-      <div className="stats-grid">
-        {[['Meetings processed','已处理会议','meetings_processed'],['Tasks generated','自动生成任务','tasks_auto_generated'],['Decisions captured','已提取决策','decisions_captured'],['Documents indexed','已索引文档','documents_indexed'],['Workflow runs','工作流运行','workflow_runs'],['Est. minutes saved','预估节省分钟','estimated_minutes_saved']].map(([label,zh,key]) => <div className="stat-card" key={key}><div className="stat-label">{text(label,zh)}</div><div className="stat-value">{data.impact[key] || 0}</div>{key==='estimated_minutes_saved'&&<div className="muted" style={{fontSize:8,marginTop:5}}>{text("Based on configurable assumptions", "基于可配置的假设估算")}</div>}</div>)}
-      </div>
-      <div className="content-grid">
-        <div className="card"><div className="card-header"><h2>{text("Active work", "目前工作")}</h2><Link href={`/workspace/${id}/tasks`}>{text("View board", "查看看板")} →</Link></div><div className="card-body stack">
-          {data.tasks.filter(task => task.status !== 'done').slice(0,5).map(task => <div className="list-row" key={task.id}><h3>{task.title}</h3><p>{task.expected_output || task.description}</p><div className="meta-row"><span className={`pill ${task.priority === 'critical' ? 'red' : task.priority === 'high' ? 'amber' : ''}`}>{task.priority}</span><span className="pill">{task.owner}</span><span className="pill green">{task.milestone}</span></div></div>)}
-        </div></div>
-        <div className="stack">
-          <div className="card"><div className="card-header"><h2>{text("Recent decisions", "近期决策")}</h2><Link href={`/workspace/${id}/decisions`}>{text("Decisions", "决策")} →</Link></div><div className="card-body">{data.decisions.map(item => <div className="list-row" key={item.id}><h3>{item.content}</h3><p>{item.reason || item.source}</p></div>)}</div></div>
-          <div className="card"><div className="card-header"><h2>{text("Open risks", "未解风险")}</h2><Link href={`/workspace/${id}/risks`}>{text("Risk tracker", "风险跟踪")} →</Link></div><div className="card-body">{data.risks.slice(0,3).map(item => <div className="list-row" key={item.id}><h3><ShieldAlert size={11}/> {item.risk}</h3><div className="meta-row"><span className={`pill ${item.severity==='critical'?'red':'amber'}`}>{item.severity}</span><span className="pill">{item.status}</span></div></div>)}</div></div>
-          <div className="card"><div className="card-header"><h2>{text("AI activity", "AI 活动")}</h2><span>{data.runs.length} {text("recent", "条近期记录")}</span></div><div className="card-body">{data.runs.length ? data.runs.map(run => <div className="list-row" key={run.id}><h3><Bot size={11}/> {run.input}</h3><div className="meta-row"><span className="pill green">{run.groundedness}</span><span className="muted"><Timer size={10}/> {run.latency_ms} ms</span></div></div>) : <div className="empty">{text("No runs yet. Ask your first workspace question.", "尚无运行记录，请先提出第一个工作区问题。")}</div>}</div></div>
-          <div className="card"><div className="card-header"><h2>{text("Knowledge", "知识")}</h2><FileText size={13}/></div><div className="card-body">{data.documents.slice(0,3).map(doc => <div className="list-row" key={doc.id}><h3>{doc.name}</h3><p>{doc.chunk_count} {text("indexed chunks", "个已索引片段")}</p></div>)}</div></div>
-        </div>
-      </div>
-    </>}
-  </div></WorkspaceShell>;
+    </WorkspaceShell>
+  );
 }

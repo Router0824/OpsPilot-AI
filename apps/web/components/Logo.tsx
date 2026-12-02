@@ -1,11 +1,11 @@
-import { Sparkles } from "lucide-react";
+import Image from "next/image";
 
 export function Logo() {
   return (
-    <div className="brand">
-      <span className="brand-mark"><Sparkles size={15} /></span>
-      <span>OpsPilot AI</span>
-    </div>
+    <span className="brand">
+      <Image className="brand-mark" src="/brand/opspilot-mark.png" alt="" width={38} height={38} />
+      <span>OpsPilot <small>AI</small></span>
+    </span>
   );
 }
 

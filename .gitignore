@@ -1,6 +1,6 @@
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 .DS_Store
 .idea/
 .vscode/
@@ -10,8 +10,8 @@ __pycache__/
 .coverage
 htmlcov/
 .venv/
-backend/data/*.db
-backend/data/uploads/
+/backend/data/
+/logs/
 apps/web/node_modules/
 apps/web/.next/
 apps/web/out/

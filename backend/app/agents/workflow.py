@@ -13,30 +13,23 @@ from ..services.llm import LLMService
 from ..services.repository import create_memory
 
 
-def _demo_answer(query: str, context: str, citations: List[dict]) -> AgentAnswer:
-    evidence = [f"{item['source']}: {item['excerpt']}" for item in citations[:3]]
-    is_plan = any(word in query.lower() for word in ("plan", "finish", "week", "roadmap"))
-    findings = [
-        "The current design separates working context from durable project memory.",
-        "Retrieval quality and memory write policies remain the main validation risks.",
-    ]
-    if evidence:
-        findings[0] = f"The workspace evidence highlights: {evidence[0]}"
-    actions = (
-        ["Define a retrieval benchmark and acceptance criteria", "Implement the baseline behind a stable interface", "Run ablations and record a decision"]
-        if is_plan
-        else ["Evaluate retrieval with labelled queries", "Resolve the highest-impact active task", "Record rejected approaches as decision memory"]
-    )
-    answer = (
-        "The project has a credible architecture, but its open problems are empirical: choosing a memory write policy, measuring retrieval quality, and proving that recalled decisions prevent repeated mistakes. "
-        "The next iteration should prioritize an evaluation set before adding infrastructure."
-    )
+def _demo_answer(query: str, citations: List[dict]) -> AgentAnswer:
+    chinese = any("\u3400" <= character <= "\u9fff" for character in query)
+    if not citations:
+        gap = "未找到相关文档片段。" if chinese else "No relevant document passages were retrieved."
+        action = "导入相关资料，或用文件中的关键词重新提问。" if chinese else "Add a relevant source or try a keyword used in the document."
+        return AgentAnswer(answer=gap, findings=[], knowledge_gaps=[gap], recommended_actions=[action], groundedness="UNSUPPORTED")
+
+    first, *other = citations[:3]
+    source = first["source"]
+    excerpt = first["excerpt"]
+    answer = f"最相关的文档片段来自 {source}：{excerpt}" if chinese else f"The most relevant passage is from {source}: {excerpt}"
     return AgentAnswer(
         answer=answer,
-        findings=findings,
-        knowledge_gaps=["No labelled retrieval benchmark is attached yet", "Long-horizon memory usefulness has not been measured"],
-        recommended_actions=actions,
-        groundedness="SUPPORTED" if len(citations) >= 2 else "PARTIAL",
+        findings=[f"{item['source']}: {item['excerpt']}" for item in other],
+        knowledge_gaps=[],
+        recommended_actions=["查看引用原文以确认上下文。" if chinese else "Check the cited passage in context."],
+        groundedness="SUPPORTED",
     )
 
 
@@ -51,8 +44,10 @@ def run_workspace_agent(db: Session, workspace_id: str, query: str, conversation
             "Use only supplied workspace context. Respect past decisions, identify missing evidence, and return the exact schema."
         )
         result, token_usage = llm.parse(system, f"Request:\n{query}\n\nWorkspace context:\n{bundle.text}", AgentAnswer)
+        memory_content = result.findings[0] if result.findings else None
     else:
-        result = _demo_answer(query, bundle.text, bundle.citations)
+        result = _demo_answer(query, bundle.citations)
+        memory_content = result.answer if bundle.citations else None
 
     latency_ms = int((time.perf_counter() - started) * 1000)
     tool_calls = ["get_workspace_status", "search_documents", "search_decisions", "search_memory", "get_tasks"]
@@ -74,11 +69,11 @@ def run_workspace_agent(db: Session, workspace_id: str, query: str, conversation
     db.commit()
     db.refresh(run)
 
-    if result.findings:
+    if memory_content:
         create_memory(
             db,
             workspace_id,
-            MemoryCreate(type="episodic", content=result.findings[0], source=f"agent-run:{run.id}", importance=0.55),
+            MemoryCreate(type="episodic", content=memory_content, source=f"agent-run:{run.id}", importance=0.55),
         )
     return {
         "run_id": run.id,

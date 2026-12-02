@@ -24,6 +24,7 @@ from ..schemas import (
     RiskReview,
     RiskUpdate,
     ReviewInput,
+    TaskBulkUpdate,
     TaskCreate,
     TaskUpdate,
     WorkspaceCreate,
@@ -175,13 +176,51 @@ def update_task(task_id: str, payload: TaskUpdate, db: Session = Depends(get_db)
     for field, value in changes.items():
         if value is not None or field == "deadline":
             setattr(task, field, value)
+    _flag_blocked_task(db, task)
     db.commit()
-    db.refresh(task)
-    if task.status == "blocked" and (task.owner == "Unassigned" or (task.deadline and task.deadline < date.today().isoformat())):
-        existing = db.scalar(select(models.Risk).where(models.Risk.workspace_id == task.workspace_id, models.Risk.evidence.contains(task.title), models.Risk.status != "resolved"))
-        if not existing:
-            create_risk(db, task.workspace_id, RiskItem(risk=f"{task.title} is blocked without clear resolution ownership.", severity="high", evidence=f"Task '{task.title}' is blocked; owner: {task.owner}; deadline: {task.deadline or 'missing'}.", suggested_action="Assign an accountable owner and resolution date.", source="Task overdue workflow"))
     return _row(task)
+
+
+@router.patch("/workspaces/{workspace_id}/tasks/bulk")
+def bulk_update_tasks(workspace_id: str, payload: TaskBulkUpdate, db: Session = Depends(get_db)) -> list[dict]:
+    _workspace_or_404(db, workspace_id)
+    task_ids = list(dict.fromkeys(payload.task_ids))
+    found = db.scalars(
+        select(models.Task).where(models.Task.workspace_id == workspace_id, models.Task.id.in_(task_ids))
+    ).all()
+    by_id = {task.id: task for task in found}
+    if len(by_id) != len(task_ids):
+        raise HTTPException(status_code=404, detail="One or more tasks were not found in this workspace")
+
+    changes = payload.changes.model_dump(mode="json", exclude_unset=True)
+    for task in found:
+        for field, value in changes.items():
+            setattr(task, field, value)
+        _flag_blocked_task(db, task)
+    db.commit()
+    return [_row(by_id[task_id]) for task_id in task_ids]
+
+
+def _flag_blocked_task(db: Session, task: models.Task) -> None:
+    if task.status != "blocked":
+        return
+    if task.owner.strip() not in {"", "Unassigned"} and (not task.deadline or task.deadline >= date.today().isoformat()):
+        return
+    existing = db.scalar(select(models.Risk.id).where(
+        models.Risk.workspace_id == task.workspace_id,
+        models.Risk.evidence.contains(task.title, autoescape=True),
+        models.Risk.status != "resolved",
+    ).limit(1))
+    if existing is None:
+        db.add(models.Risk(
+            workspace_id=task.workspace_id,
+            risk=f"{task.title} is blocked without clear resolution ownership.",
+            severity="high",
+            evidence=f"Task '{task.title}' is blocked; owner: {task.owner}; deadline: {task.deadline or 'missing'}.",
+            suggested_action="Assign an accountable owner and resolution date.",
+            source="Task overdue workflow",
+        ))
+        db.flush()
 
 
 @router.get("/workspaces/{workspace_id}/risks")
@@ -244,6 +283,7 @@ def meeting_save(workspace_id: str, payload: MeetingSave, db: Session = Depends(
         create_risk(db, workspace_id, risk)
     create_memory(db, workspace_id, MemoryCreate(type="episodic", content=payload.analysis.summary, source="meeting", importance=0.65))
     if run:
+        run.output = payload.analysis.model_dump_json()
         run.status = "completed"
         run.human_approved = True
         db.commit()
